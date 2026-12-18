@@ -12,7 +12,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 
 1. **Eligible users:** the four call center operators only. Each signs in to Whaticket with her own individual account. The admin user oversees two departments but does not need the extension; admins already transfer chats inside Whaticket.
 2. **Self-transfer only:** an operator can take a chat currently assigned to any other operator, including chats assigned through campaigns. She cannot use the extension to assign a chat to another person.
-3. **Search:** the operator enters a phone number. Search only existing Whaticket chats. If none matches, display `No chat found`. Do not create a contact, create a chat, or send a message.
+3. **Search:** the operator enters a phone number. For Peruvian mobile numbers, accept both `9XXXXXXXX` and `519XXXXXXXX` as the same number. Search only existing Whaticket chats and display the actual matching chat details before transfer. If none matches, display `No chat found`. Do not create a contact, create a chat, or send a message.
 4. **Multiple matches:** show at most the three matching chats with the most recent activity. Include enough detail to distinguish them, including connection, status, present owner, and department. The operator chooses the intended chat.
 5. **Confirmation:** before transferring, display the selected customer/phone, current operator, department, and status, then require an explicit `Take chat` action.
 6. **Destination:** assign the chat to the signed-in operator and move it to her one Whaticket department. Each operator belongs to exactly one department. An operator may take a chat from another department.
@@ -39,7 +39,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 
 - Confirm the official Whaticket API routes, permissions, and response fields for phone search, transfer of an assigned chat, assignment of a waiting chat, and transfer while changing department.
 - Determine whether a resolved chat can be transferred **without** reopening it or creating a new attention. Treat this as unverified, not as an implemented capability. The latest decision supersedes the earlier idea of reopening resolved chats as new attentions.
-- Confirm how to identify the three most recently active matching chats across connections, how phone formats are normalized, and how simultaneous transfers or a changed chat state are handled.
+- Confirm how to identify the three most recently active matching chats across connections, how the API stores/returns the two accepted Peruvian mobile formats, and how simultaneous transfers or a changed chat state are handled.
 - Confirm the Whaticket user/department IDs and how operator accounts are provisioned or revoked in the central service. Never commit API tokens, passwords, or customer phone numbers.
 - Choose secure connectivity for office and home use, first from the laptop and later from the mini PC.
 - Decide the remaining operator-facing edge cases during the one-question-at-a-time requirements interview.
