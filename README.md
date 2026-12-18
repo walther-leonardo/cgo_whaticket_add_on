@@ -1,0 +1,51 @@
+# Whaticket chat self-transfer extension — agreed requirements
+
+Status: discovery in progress. No implementation has been authorized or started. Last updated: 2026-12-18 (Lima).
+
+## Problem and objective
+
+The call center uses the official Whaticket application at https://app.whaticket.com/login. Operators have not consistently resolved their chats. Campaign chats can therefore remain assigned to another operator, requiring an administrator to transfer them manually.
+
+Provide a simple Chrome extension that lets an eligible operator enter a customer's phone number, find an existing chat, and transfer that chat to herself. The aim is to reduce manual transfers by the administrator without changing the operators' existing Whaticket permissions.
+
+## Agreed behavior
+
+1. **Eligible users:** the four call center operators only. Each signs in to Whaticket with her own individual account. The admin user oversees two departments but does not need the extension; admins already transfer chats inside Whaticket.
+2. **Self-transfer only:** an operator can take a chat currently assigned to any other operator, including chats assigned through campaigns. She cannot use the extension to assign a chat to another person.
+3. **Search:** the operator enters a phone number. Search only existing Whaticket chats. If none matches, display `No chat found`. Do not create a contact, create a chat, or send a message.
+4. **Multiple matches:** show at most the three matching chats with the most recent activity. Include enough detail to distinguish them, including connection, status, present owner, and department. The operator chooses the intended chat.
+5. **Confirmation:** before transferring, display the selected customer/phone, current operator, department, and status, then require an explicit `Take chat` action.
+6. **Destination:** assign the chat to the signed-in operator and move it to her one Whaticket department. Each operator belongs to exactly one department. An operator may take a chat from another department.
+7. **Chat states:** the requested scope includes chats in attention, in waiting, and resolved chats, **only to the extent an actual transfer is possible without starting a new attention**. The extension performs transfers only. It must not reopen resolved chats, start a new attention, or guide the operator through those actions. The operator is responsible for subsequent steps in Whaticket. If the API cannot transfer a resolved chat while leaving it resolved, show a clear unsupported-action result; never claim success or alter its status as a workaround.
+8. **After transfer:** show a concise success/failure result. Do not automatically open or navigate to the chat; the operator handles the next steps herself.
+9. **Connections:** one WhatsApp connection is in use now; another is expected in a few weeks. Matching chats must be distinguishable by connection, and the design must not assume a single connection.
+
+## Access and deployment decisions
+
+- Operators work in the office now and may later work from home. The service must be usable in both settings.
+- The current laptop may host a pilot service. A mini PC is planned as the later always-on host.
+- A separate one-time sign-in to the extension is acceptable; its session may be remembered. This sign-in is independent of whether Chrome itself is signed into a Google account.
+- Each operator currently uses a different computer. Some Chrome profiles are signed into personal Google accounts; others are not.
+- The Whaticket API token must stay on a central service, not be bundled in the extension or exposed to operators. The service must authenticate the operator, restrict access to the four approved accounts, map each account to its Whaticket user and sole destination department, and record who requested each transfer. The exact authentication and remote-access mechanism remains to be selected.
+
+## Boundaries
+
+- Do not change Whaticket operator permissions.
+- Do not add administrator functions to the extension.
+- Do not implement messaging, campaign creation, contact creation, automatic chat reopening, or new-attention creation.
+- Keep the operator interface minimal: phone search, up to three results, confirmation, result.
+
+## API and design questions still to verify
+
+- Confirm the official Whaticket API routes, permissions, and response fields for phone search, transfer of an assigned chat, assignment of a waiting chat, and transfer while changing department.
+- Determine whether a resolved chat can be transferred **without** reopening it or creating a new attention. Treat this as unverified, not as an implemented capability. The latest decision supersedes the earlier idea of reopening resolved chats as new attentions.
+- Confirm how to identify the three most recently active matching chats across connections, how phone formats are normalized, and how simultaneous transfers or a changed chat state are handled.
+- Confirm the Whaticket user/department IDs and how operator accounts are provisioned or revoked in the central service. Never commit API tokens, passwords, or customer phone numbers.
+- Choose secure connectivity for office and home use, first from the laptop and later from the mini PC.
+- Decide the remaining operator-facing edge cases during the one-question-at-a-time requirements interview.
+
+## Source notes
+
+Official Whaticket API guidance: https://help.whaticket.com/es/articles/api-de-whaticket-guia-completa
+
+The guide documents searching chats by phone and using `/transfer` for a chat already owned by an agent versus `/assign` for a waiting chat. These are preliminary documentation findings, not validation against this account's token/profile. No API calls against the company's Whaticket account have been made for this project.
