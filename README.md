@@ -10,7 +10,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 
 ## Agreed behavior
 
-1. **Eligible users:** the four call center operators only. Each signs in to Whaticket with her own individual account. The admin user oversees two departments but does not need the extension; admins already transfer chats inside Whaticket.
+1. **Eligible users:** call center operators only, including future operators (currently four; the team may grow to approximately six or seven). Each signs in to Whaticket with her own individual account. The admin user oversees two departments but does not need the extension; admins already transfer chats inside Whaticket.
 2. **Self-transfer only:** an operator can take a chat currently assigned to any other operator, including chats assigned through campaigns. She cannot use the extension to assign a chat to another person.
 3. **Search:** the operator enters a phone number. For Peruvian mobile numbers, accept both `9XXXXXXXX` and `519XXXXXXXX` as the same number. Search only existing Whaticket chats and display the actual matching chat details before transfer. If none matches, display `No chat found`. Do not create a contact, create a chat, or send a message.
 4. **Multiple matches:** show at most three matching chats across all connections. Prioritize chats in attention or waiting, even if newer resolved chats exist; order within each priority group by most recent activity. Fill remaining places with the most recently active resolved chats. Include enough detail to distinguish them, including connection, status, present owner, and department. The operator chooses the intended chat.
@@ -26,7 +26,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 - The current laptop may host a pilot service. A mini PC is planned as the later always-on host.
 - Updated preference: no operator username/password for the extension. On first use, an operator should enter her name; Walther plans to distribute the extension personally, one computer at a time. A typed name alone cannot authenticate a remote request; the device/operator verification mechanism remains open for a decision. This preference supersedes the earlier acceptance of an extension sign-in. Chrome's Google sign-in is irrelevant.
 - Each operator currently uses a different computer. Some Chrome profiles are signed into personal Google accounts; others are not.
-- The Whaticket API token must stay on a central service, not be bundled in the extension or exposed to operators. The service must authenticate the operator, restrict access to the four approved accounts, map each account to its Whaticket user and sole destination department, and record who requested each transfer. The exact authentication and remote-access mechanism remains to be selected.
+- The Whaticket API token must stay on a central service, not be bundled in the extension or exposed to operators. The service must verify the requesting operator/device, restrict access to approved operator accounts, map each operator to her Whaticket user and sole destination department, and record who requested each transfer. The exact verification and remote-access mechanism remains to be selected.
 
 ## Boundaries
 
@@ -42,7 +42,6 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 - Confirm how to identify and prioritize up to three matching chats across connections, how the API stores/returns the two accepted Peruvian mobile formats, and how simultaneous transfers or a changed chat state are handled.
 - Confirm the Whaticket user/department IDs and how operator accounts are provisioned or revoked in the central service. Never commit API tokens, passwords, or customer phone numbers.
 - Choose secure connectivity for office and home use, first from the laptop and later from the mini PC.
-- Reconcile the newly estimated 6–7 extension users with the earlier four-operator-only scope and confirm whether administrators remain excluded.
 - Decide whether first-use device approval, a per-install activation code, or another mechanism will verify the operator without a username/password. A typed name alone is insufficient for attribution across an internet-accessible service.
 - Decide the remaining operator-facing edge cases during the one-question-at-a-time requirements interview.
 - After both parties explicitly close scope, create a complete standalone `INSTRUCCIONES_WORK_MODE.md` for a separate Codex Work implementation chat. Include context/scope, architecture/files/dependencies/environment, business rules/errors, API contracts, autonomous tests/pass conditions, and delivery/reporting protocol. Do not produce that final instruction file before scope closure.
