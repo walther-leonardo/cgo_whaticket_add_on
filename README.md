@@ -34,7 +34,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 - Do not change Whaticket operator permissions.
 - Do not add administrator functions to the extension.
 - Do not implement messaging, campaign creation, contact creation, automatic chat reopening, or new-attention creation.
-- Keep the operator interface minimal: phone search, up to three results, confirmation, result.
+- Keep the operator interface minimal: phone search, up to three results, confirmation, result. All operator-facing labels, confirmations, and errors must be in Spanish. Technical documentation and Codex handoff may be in English.
 
 ## API and design questions still to verify
 
