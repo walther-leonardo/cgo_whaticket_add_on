@@ -36,12 +36,12 @@ def search(db, api, device, number):
     for t in matches[:3]:
         snapshot = secrets.token_urlsafe(32)
         db.execute("INSERT INTO confirmations VALUES (?,?,?,?,?)", (snapshot, device['id'], t['id'], json.dumps(state(t)), (datetime.now(LIMA)+timedelta(minutes=5)).isoformat()))
-        transferable = t['status'] in ('open', 'pending')
+        transferable = t['status'] in ('open', 'pending', 'closed')
         out.append(dict(ticket_id=t['id'], connection_name=t.get('connectionExternalId') or 'Conexión sin nombre',
           contact_name=t['contact'].get('name', ''), phone=number, status=t['status'],
           owner_name=t.get('userId') or 'Sin asignar', queue_name=t.get('queueId') or 'Sin departamento',
           destination=device['user_id'], destination_queue=device['queue_id'] if device['role']=='operator' else t.get('queueId'),
-          transferable=transferable, reason='' if transferable else 'Transferencia de resueltos pendiente de validación API.', snapshot=snapshot))
+          transferable=transferable, reason='' if transferable else 'Estado de chat no compatible.', snapshot=snapshot))
     db.commit()
     return {'matches': out}
 
@@ -58,7 +58,7 @@ def take(db, api, device, ticket_id, snapshot):
     result = 'failed'
     mutation_attempted = False
     try:
-        if current['status'] not in ('open','pending'):
+        if current['status'] not in ('open','pending','closed'):
             result = 'unsupported_resolved'
         elif current.get('userId') == device['user_id'] and current.get('queueId') == queue:
             result = 'already_owned'
@@ -79,7 +79,7 @@ def take(db, api, device, ticket_id, snapshot):
             else:
                 api.request('POST',f'/tickets/{ticket_id}/transfer',json={'userId':device['user_id'],'queueId':queue})
             final = api.ticket(ticket_id)
-            expected_status = 'open'
+            expected_status = 'open' if current['status']=='pending' else current['status']
             if final.get('userId') != device['user_id'] or final.get('queueId') != queue or final.get('status') != expected_status:
                 raise UpstreamError('partial_or_unverified')
             result='success'

@@ -1,45 +1,23 @@
 # PROGRESO.md — Whaticket add-on
 
-Actualizado: 2026-12-19 (America/Lima). Avance estimado: 60% del alcance total; primera implementación local, NO entrega aprobada.
+Actualizado: 2026-12-19T12:11:41-05:00 (America/Lima).
 
-## Hitos y evidencia
+## Último hito verificado
 
-| Hito | Estado | Evidencia |
-| --- | --- | --- |
-| H0 Alcance | Completo | INSTRUCCIONES_WORK_MODE.md |
-| H1 Entorno | Verificado con bloqueo Git | Escritura/lectura/borrado de archivo temporal OK; Python 3.15.2; unittest de humo OK; venv y dependencias instaladas; red autorizada OK |
-| H2 Contrato | Parcial | OpenAPI oficial descargado; falta GET /me con token y permisos reales |
-| H3 Servicio, aprobación y auditoría | Implementado, pruebas parciales | FastAPI, SQLite, hash de credencial, confirmación ligada a dispositivo, CLI, CSV; pruebas simuladas |
-| H4 Popup | Implementado, sin prueba Chrome | MV3 sin tabs/contenido; alta, consulta, búsqueda, selección y confirmación |
-| H5 Pruebas simuladas | 31 pasan, cobertura parcial | pytest: lógica, API local, persistencia, revocación, paginación, ambigüedad, fallo de segunda mutación, CSV/retención |
-| H6 Prueba real/restauración | Pendiente | Sin token/número/IDs proporcionados en esta ejecución; ninguna mutación real |
-| H7 Guía/piloto/revisión | Parcial | GUIA_OPERACION.md; puerto 8765 libre; GET local /health 200; servidor de prueba detenido |
 
-## Capacidades comprobadas por separado
+Este checkpoint reemplaza los pendientes de token/prueba real descritos arriba. Avance estimado: **75%**, no aprobado todavía para operadores.
 
-- Archivos: temporal creado, leído y eliminado; implementación escrita en esta carpeta.
-- Python/pruebas: `python --version`; unittest de humo; `.venv\Scripts\python.exe -m pytest -q`: **31 passed**, un aviso de deprecación Starlette/httpx. No pytest en intérprete global; sí en .venv.
-- Red: sandbox devolvió DNS getaddrinfo failed. Con autorización, Invoke-WebRequest descargó OpenAPI y `git ls-remote origin HEAD` confirmó HEAD remoto `15b319aca1832586bc686eb935dbb7a9a4451ee8`. Dependencias instaladas con autorización de red.
-- Git escritura: `git update-ref refs/heads/codex/local-implementation HEAD` falló: `cannot lock ref ... unable to create directory for .git/refs/heads/codex/local-implementation`. Sin reintentos/solicitudes de permisos para .git. No rama nueva ni commit ni push.
+- Push manual confirmado: rama remota `feature/whaticket-addon` apunta a `a9d55a9d4bb6a7a07734b5a651eb5ba14a74c457`, igual al HEAD local y con los 18 archivos del checkpoint. `main`/HEAD remoto sigue en `15b319a`. Consulta real: `git ls-remote origin` con red autorizada. Enlace: https://github.com/walther-leonardo/cgo_whaticket_add_on/commit/a9d55a9d4bb6a7a07734b5a651eb5ba14a74c457
+- `.env` confirmado ignorado y no versionado (`git check-ignore .env`, `git ls-files .env`). Cliente acepta también WHATICKET_TOKEN. No se imprimió ni copió el token al repositorio.
+- H2: GET /me exitoso y permisos necesarios disponibles. GET /users, /queues y búsqueda exacta real exitosos. Solo un chat del número propio autorizado; no se mutaron chats de clientes.
+- H3/H6: alta API y aprobación CLI de dos instalaciones temporales con API real; operador transfiere al departamento permitido; admin toma conservándolo; no-op devuelve already_owned. Después se restauraron responsable/departamento/estado abierto iniciales mediante lectura API. Instalaciones temporales revocadas; SQLite de prueba privado fuera del repositorio.
+- Resueltos: cierre temporal con disableFarewell/disableCsat verdaderos verificado; POST /transfer conservó estado closed y cambió responsable. Reapertura al responsable original y restauración de departamento/estado comprobadas. **El historial de transferencias y la nueva atención creada por reapertura permanecen; no hay restauración histórica total.**
+- Servicio habilitado para transferir resueltos con verificación estricta del estado final. No utiliza assign para tomar un resuelto. Prueba real directa del adaptador más prueba simulada de la ruta interna; interfaz Chrome aún sin verificar.
+- H5: `.venv\Scripts\python.exe -m pytest -q`: **33 passed**, un aviso Starlette/httpx. Incluye alias del token, resuelto conservado y detección de reapertura inesperada. `git diff --check` sin errores (avisos LF/CRLF). Scripts reales se ejecutan explícitamente, no son parte de la suite automática.
+- Scripts genéricos agregados: probe_api.py (lecturas), test_authorized_chat.py (operador/admin/restauración), test_resolved_chat.py (cierre/transferencia/reapertura). Reciben datos privados por argumentos/archivo temporal, no contienen número ni IDs reales. No repetirlos sin revisar precondiciones y efectos históricos. Estado privado mínimo guardado en temporal del sistema, sin mensajes ni token.
 
-## Hecho y decisiones
+Archivos tocados en este hito: server/whaticket_client.py, server/service.py, tests/test_addon.py, .env.example, scripts/*, GUIA_OPERACION.md, README.md y PROGRESO.md.
 
-- Contrato oficial: POST /tickets/{id}/transfer con userId y queueId; POST /assign solo userId y cambia pendiente a abierto. Cambio de departamento para pendiente requiere segunda mutación. Se informa fallo parcial y se detiene si algo no se verifica; sin compensación automática.
-- Resueltos deshabilitados: no garantizado conservar estado; /assign reabre. Prueba real pendiente, sin restauración ejecutada.
-- Búsqueda exacta, cursor, máximo tres, prioridad activos. El contrato no entrega nombre de conexión/responsable en Ticket: se muestran identificadores disponibles, sin inventar nombres.
-- Confirmaciones por dispositivo, cinco minutos, consumo previo a mutación y relectura. Una instancia/worker; bloqueo local entre tomas, sin garantía atómica frente a cambios externos en Whaticket.
-- `.env`, SQLite, CSV y entorno ignorados. No credenciales reales ni datos de clientes en fixtures. Token no proporcionado ni inspeccionado.
+Git: cambios de este hito todavía sin commit/push. Se conserva el bloqueo previamente comprobado de escritura .git (`git update-ref refs/heads/codex/local-implementation HEAD`); no se repitió ni se pidieron permisos Git. El respaldo remoto verificado corresponde al checkpoint anterior a este hito.
 
-## Archivos y validación
-
-Nuevos: server/*.py, extension/*, tests/test_addon.py, requirements.txt, .env.example, .gitignore, GUIA_OPERACION.md y openapi.json oficial. README y PROGRESO actualizados.
-`python -m server.cli --help` con intérprete .venv: OK. `git diff --check`: OK para cambios rastreados. Arranque real subprocess Uvicorn, /health HTTP 200, cierre verificado; no prueba upstream ni Chrome.
-
-## Git / respaldo
-
-Último commit local comprobado: `15b319a` (checkpoint inicial). Remoto coincide en consulta inicial. Todos los archivos nuevos y cambios de implementación permanecen sin commit, sin respaldo remoto confirmado. La operación bloqueada fue creación de referencia de rama, no se intentó commit/push después.
-
-## Bloqueos y próxima acción
-
-Solicitados privadamente en el chat: ruta local del token, número de prueba autorizado y usuarios/IDs. Esperar esos datos para GET /me, prueba controlada y restauración. Completar pruebas de interfaz Chrome, aprobación CLI con API real, errores upstream de esquema y revisión final. Configurar Cloudflare manualmente solo con servicio listo; no se verificaron hostname nuevo ni las rutas existentes.
-No se instaló en operadores ni se desplegó mini PC. Próximo hito: validar credencial/permisos y ejecutar piloto únicamente en equipo de Walther. Releer este checkpoint antes de continuar.
+Próxima acción: revisar flujo visual en Chrome de Walther y configurar/verificar Cloudflare con su intervención; no instalar en operadores. Prueba real en espera pendiente: no hay ruta documentada para recrear/restaurar ese estado desde el chat inicialmente abierto. La rama remota de implementación ya está respaldada hasta a9d55a9; subir manualmente este nuevo checkpoint cuando corresponda. Mini PC sigue fuera de esta fase.

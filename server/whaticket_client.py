@@ -7,7 +7,7 @@ class UpstreamError(Exception):
 
 class Whaticket:
     def request(self, method, path, **kwargs):
-        token = os.getenv("WHATICKET_API_TOKEN")
+        token = (os.getenv("WHATICKET_API_TOKEN") or os.getenv("WHATICKET_TOKEN"))
         if not token:
             raise UpstreamError("missing_token")
         try:

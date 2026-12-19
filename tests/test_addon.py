@@ -18,7 +18,8 @@ class Fake:
         if self.fail: raise UpstreamError(self.fail)
         t=self.rows[0]
         if not self.ambiguous:
-            t['userId']=kwargs['json']['userId']; t['status']='open'
+            t['userId']=kwargs['json']['userId']
+            if path.endswith('/assign'): t['status']='open'
             t['queueId']=kwargs['json'].get('queueId',t['queueId'])
         return copy.deepcopy(t)
 
@@ -66,7 +67,9 @@ def test_noop(env):
 
 def test_closed(env):
     env[2].rows[0]['status']='closed'; m=find(env)
-    assert not m['transferable']; assert take(env,m).json()['result']=='unsupported_resolved'; assert not env[2].calls
+    assert m['transferable']; assert take(env,m).json()['result']=='success'
+    assert env[2].rows[0]['status']=='closed'
+    assert env[2].calls[0][1].endswith('/transfer')
 
 @pytest.mark.parametrize('field,value',[('userId','new'),('queueId','new'),('status','closed')])
 def test_conflict(env,field,value):
@@ -154,3 +157,27 @@ def test_partial_second_operation(env):
     f.request=request
     assert take(env,find(env)).json()['result']=='partial_or_unverified'
     assert f.rows[0]['userId']=='me' and f.rows[0]['queueId']=='other'
+
+def test_closed_unexpected_reopen_is_not_success(env):
+    f=env[2];f.rows[0]['status']='closed'
+    original=f.request
+    def request(method,path,**kw):
+        result=original(method,path,**kw);f.rows[0]['status']='open';return result
+    f.request=request
+    assert take(env,find(env)).json()['result']=='partial_or_unverified'
+
+def test_token_alias(monkeypatch):
+    import httpx
+    monkeypatch.delenv('WHATICKET_API_TOKEN',raising=False)
+    monkeypatch.setenv('WHATICKET_TOKEN','synthetic-token')
+    calls=[]
+    class Client:
+        def __init__(self,**kw): pass
+        def __enter__(self): return self
+        def __exit__(self,*a): pass
+        def request(self,method,url,**kw):
+            calls.append(kw['headers']['Authorization'])
+            return httpx.Response(200,json={'ok':True})
+    monkeypatch.setattr(httpx,'Client',Client)
+    assert Whaticket().request('GET','/me')=={'ok':True}
+    assert calls==['Bearer synthetic-token']
