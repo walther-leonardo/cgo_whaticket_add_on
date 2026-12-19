@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"Tomar chat Whaticket","version":"0.1.0","permissions":["storage"],"host_permissions":["https://whaticket-addon.waltherlabs.com/*"],"action":{"default_popup":"popup.html"}}

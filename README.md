@@ -56,3 +56,7 @@ The guide documents searching chats by phone and using `/transfer` for a chat al
 ## Terminology correction
 
 Whaticket's help describes a chat per contact and connection; a contact using two WhatsApp connections has separate chats for each. A resolved chat remains accessible under Resolved and can be reopened; reopening may continue the previous attention or start a new attention for reporting. A new attention does not necessarily mean a separate chat window. Source: https://help.whaticket.com/es/articles/20836-como-tener-mas-de-una-conexion-en-whaticket and https://help.whaticket.com/es/articles/20391-como-reiniciar-el-chatbot-todo-lo-que-necesitas.
+
+## Implementación local (2026-12-19)
+
+Primera versión de servicio Python, SQLite, CLI local y popup MV3 en `server/` y `extension/`. Ver [PROGRESO.md](PROGRESO.md) para estado verificable y [GUIA_OPERACION.md](GUIA_OPERACION.md) para comandos. 31 pruebas simuladas pasan; piloto HTTP local comprobado. Pendientes: token y prueba controlada/restauración, interfaz Chrome y Cloudflare. No está aprobado para instalar en operadores. Transferencias de resueltos deshabilitadas hasta validar conservación de estado. Git local bloqueó crear rama; cambios aún sin commit.

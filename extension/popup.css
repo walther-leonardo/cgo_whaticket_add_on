@@ -1,0 +1,1 @@
+body{font:14px system-ui;width:350px;padding:16px;color:#17324d}h1{font-size:21px}input,button{box-sizing:border-box;width:100%;padding:10px;margin:5px 0}button{cursor:pointer;border:1px solid #a6b6c7;border-radius:6px;background:#eff6ff}button:disabled{cursor:default;opacity:.6}#notice{white-space:pre-line}#details{white-space:pre-line}[hidden]{display:none!important}
