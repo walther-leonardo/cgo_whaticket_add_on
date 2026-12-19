@@ -12,6 +12,17 @@ El equipo de call center utiliza el Whaticket oficial, https://app.whaticket.com
 
 No hay una app existente que modificar en este repositorio; se crea extensión y servicio desde cero. El popup no abre pestañas ni navega a Whaticket. Tras la transferencia, la persona continúa manualmente en Whaticket. La extensión no envía mensajes, no crea contactos/chats/campañas, no reabre ni resuelve chats, no inicia atenciones, no modifica permisos de Whaticket, no ofrece transferir a terceros ni contiene funciones administrativas generales. Se admite a operadores y admins aprobados, incluido Walther. Equipo inicial pequeño, aproximadamente seis o siete personas; no diseñar una plataforma corporativa.
 
+
+## Reglas anti-sobreingeniería (obligatorias)
+
+- Prioriza código simple, directo y legible por encima de patrones de diseño o arquitecturas "escalables".
+- Contexto: aplicaciones simples / herramientas internas, NO sistemas corporativos ni de seguridad máxima.
+- No crees abstracciones, interfaces, wrappers, fábricas ni capas extra salvo que exista una necesidad concreta ya presente en el código.
+- Aplica YAGNI y KISS: resuelve exactamente lo pedido, sin añadir configuraciones, flags, hooks ni extensiones "por si acaso".
+- No agregues dependencias nuevas si se puede resolver con lo ya instalado o con funciones directas.
+- Limita los cambios al alcance de la tarea; no refactorices módulos vecinos ni cambies convenciones existentes sin pedirlo.
+- Si una solución requiere complejidad extra (auth avanzada, colas, micro-capas, caché distribuida), detente y propón la versión más simple antes de escribir código.
+
 ## Arquitectura y archivos afectados
 
 Implementación recomendada, simple y sin frontend build:
