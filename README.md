@@ -24,7 +24,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 
 - Operators work in the office now and may later work from home. The service must be usable in both settings.
 - The current laptop may host a pilot service. A mini PC is planned as the later always-on host.
-- Updated preference: no operator username/password for the extension. On first use, an operator should enter her name; Walther plans to distribute the extension personally, one computer at a time. A typed name alone cannot authenticate a remote request; the device/operator verification mechanism remains open for a decision. This preference supersedes the earlier acceptance of an extension sign-in. Chrome's Google sign-in is irrelevant.
+- No operator username/password for the extension. On first use, an operator enters her name; Walther distributes the extension personally, one computer at a time. Each installation requests approval from the central service; Walther approves it once and binds it to the appropriate operator's Whaticket account and sole department. The installation then has its own revocable credential/session; the typed name alone grants no access. This supersedes the earlier acceptance of an extension sign-in. Chrome's Google sign-in is irrelevant.
 - Each operator currently uses a different computer. Some Chrome profiles are signed into personal Google accounts; others are not.
 - The Whaticket API token must stay on a central service, not be bundled in the extension or exposed to operators. The service must verify the requesting operator/device, restrict access to approved operator accounts, map each operator to her Whaticket user and sole destination department, and record who requested each transfer. The exact verification and remote-access mechanism remains to be selected.
 
@@ -42,7 +42,7 @@ Provide a simple Chrome extension that lets an eligible operator enter a custome
 - Confirm how to identify and prioritize up to three matching chats across connections, how the API stores/returns the two accepted Peruvian mobile formats, and how simultaneous transfers or a changed chat state are handled.
 - Confirm the Whaticket user/department IDs and how operator accounts are provisioned or revoked in the central service. Never commit API tokens, passwords, or customer phone numbers.
 - Choose secure connectivity for office and home use, first from the laptop and later from the mini PC.
-- Decide whether first-use device approval, a per-install activation code, or another mechanism will verify the operator without a username/password. A typed name alone is insufficient for attribution across an internet-accessible service.
+- Decide how Walther approves/revokes a pending installation (small local admin command or admin interface) and how replacements/reinstallations are handled. The server must reject unapproved installations.
 - Decide the remaining operator-facing edge cases during the one-question-at-a-time requirements interview.
 - After both parties explicitly close scope, create a complete standalone `INSTRUCCIONES_WORK_MODE.md` for a separate Codex Work implementation chat. Include context/scope, architecture/files/dependencies/environment, business rules/errors, API contracts, autonomous tests/pass conditions, and delivery/reporting protocol. Do not produce that final instruction file before scope closure.
 
