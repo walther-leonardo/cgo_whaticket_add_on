@@ -1,9 +1,13 @@
 const BASE = 'https://whaticket-addon.waltherlabs.com';
 const $ = id => document.getElementById(id);
 let config, selected, busy = false;
+const states = {open:'En atención', pending:'En espera', closed:'Resuelto'};
 async function request(path, body) {
-  const response = await fetch(BASE + path, {method:body ? 'POST':'GET', headers:{'Content-Type':'application/json',Authorization:'Device '+config.secret}, ...(body ? {body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(35000)});
-  const data=await response.json();
+  let response;
+  try { response = await fetch(BASE + path, {method:body ? 'POST':'GET', headers:{'Content-Type':'application/json',Authorization:'Device '+config.secret}, ...(body ? {body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(35000)}); }
+  catch { throw new Error('No se pudo conectar con el servicio. Comprueba que esté encendido y vuelve a intentar.'); }
+  let data;
+  try { data=await response.json(); } catch { throw new Error('El servicio devolvió una respuesta no válida. Solicita revisión.'); }
   if(!response.ok) throw new Error((data.message || 'Error del servicio.')+(data.reference?' Referencia: '+data.reference:''));
   return data;
 }
@@ -29,13 +33,14 @@ $('search').onsubmit=e=>{e.preventDefault();run(async()=>{
   $('notice').textContent=data.matches.length?'Elige un chat para confirmar.':'No se encontró un chat';
   for(const match of data.matches){
     const button=document.createElement('button');
-    button.textContent=[match.contact_name,match.phone,match.connection_name,match.status,match.owner_name,match.queue_name,match.reason].filter(Boolean).join(' · ');
-    button.onclick=()=>{selected=match;$('details').textContent=button.textContent+'\nDestino: '+match.destination+' / '+(match.destination_queue || 'Sin departamento');$('confirm').hidden=false;$('take').hidden=!match.transferable;};
+    button.textContent=[match.contact_name,match.phone,match.connection_name,states[match.status] || 'Estado no compatible',match.owner_name,match.queue_name,match.reason].filter(Boolean).join(' · ');
+    button.onclick=()=>{if(busy) return; selected=match;$('details').textContent=button.textContent+'\nDestino: '+match.destination_name+' / '+match.destination_queue_name;$('confirm').hidden=false;$('take').hidden=!match.transferable;};
     $('results').append(button);
   }
 });};
 $('cancel').onclick=()=>{$('confirm').hidden=true;};
 $('take').onclick=()=>run(async()=>{
+  if(!selected || !selected.transferable) return;
   const data=await request('/v1/chats/'+encodeURIComponent(selected.ticket_id)+'/take',{snapshot:selected.snapshot});
   $('notice').textContent=data.message; $('confirm').hidden=true; $('results').replaceChildren();
 });

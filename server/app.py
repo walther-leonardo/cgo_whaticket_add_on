@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, Depends
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from . import db, service
 from .whaticket_client import Whaticket, UpstreamError
@@ -43,6 +44,10 @@ def approved(d=Depends(device)):
     if d['status']!='approved':
         raise service.RuleError('pending','Aprobación pendiente.',403)
     return d
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request,e):
+    return JSONResponse(status_code=422,content={'code':'invalid_input','message':'Revisa los datos ingresados.'})
 
 @app.exception_handler(service.RuleError)
 async def rule_handler(request,e):

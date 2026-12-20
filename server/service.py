@@ -20,6 +20,21 @@ def phone(value):
 def state(t):
     return {k: t.get(k) for k in ("id", "userId", "queueId", "status", "connectionExternalId", "updatedAt")} | {"phone": phone(t["contact"]["number"])}
 
+def catalog_names(api, path, key):
+    try:
+        data = api.request('GET', path)
+        rows = data[key]
+        if not isinstance(rows, list):
+            raise UpstreamError('api_invalid_response')
+        return {row['id']: row['name'] for row in rows if row.get('name')}
+    except UpstreamError as e:
+        if e.code in ('api_401', 'api_403', 'api_422'):
+            return {}
+        raise
+    except (KeyError, TypeError, AttributeError):
+        raise UpstreamError('api_invalid_response') from None
+
+
 def search(db, api, device, number):
     number = phone(number)
     matches = []
@@ -32,16 +47,22 @@ def search(db, api, device, number):
         matches.append(t)
     matches.sort(key=lambda t: t.get("updatedAt", ""), reverse=True)
     matches.sort(key=lambda t: t.get("status") not in ("open", "pending"))
+    users = catalog_names(api, '/users', 'users') if matches else {}
+    queues = catalog_names(api, '/queues', 'queues') if matches else {}
+    connections = catalog_names(api, '/connections', 'connections') if matches else {}
     out = []
     for t in matches[:3]:
         snapshot = secrets.token_urlsafe(32)
         db.execute("INSERT INTO confirmations VALUES (?,?,?,?,?)", (snapshot, device['id'], t['id'], json.dumps(state(t)), (datetime.now(LIMA)+timedelta(minutes=5)).isoformat()))
         transferable = t['status'] in ('open', 'pending', 'closed')
-        out.append(dict(ticket_id=t['id'], connection_name=t.get('connectionExternalId') or 'Conexión sin nombre',
+        out.append(dict(ticket_id=t['id'], connection_id=t.get('connectionExternalId'), connection_name=connections.get(t.get('connectionExternalId'), 'Conexión sin nombre disponible'),
           contact_name=t['contact'].get('name', ''), phone=number, status=t['status'],
-          owner_name=t.get('userId') or 'Sin asignar', queue_name=t.get('queueId') or 'Sin departamento',
+          owner_id=t.get('userId'), owner_name=users.get(t.get('userId'), 'Responsable sin nombre disponible') if t.get('userId') else 'Sin asignar',
+          queue_id=t.get('queueId'), queue_name=queues.get(t.get('queueId'), 'Departamento sin nombre disponible') if t.get('queueId') else 'Sin departamento',
           destination=device['user_id'], destination_queue=device['queue_id'] if device['role']=='operator' else t.get('queueId'),
-          transferable=transferable, reason='' if transferable else 'Estado de chat no compatible.', snapshot=snapshot))
+          destination_name=users.get(device['user_id'], 'Usuario aprobado sin nombre disponible'),
+          destination_queue_name=queues.get(device['queue_id'] if device['role']=='operator' else t.get('queueId'), 'Departamento sin nombre disponible') if (device['queue_id'] if device['role']=='operator' else t.get('queueId')) else 'Sin departamento',
+          last_activity=t.get('updatedAt'), transferable=transferable, reason='' if transferable else 'Estado de chat no compatible.', snapshot=snapshot))
     db.commit()
     return {'matches': out}
 

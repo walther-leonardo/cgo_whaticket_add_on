@@ -14,6 +14,11 @@ class Fake:
     def tickets(self,p): return copy.deepcopy(self.rows)
     def ticket(self,i): return copy.deepcopy(next(t for t in self.rows if t['id']==i))
     def request(self,method,path,**kwargs):
+        if method == 'GET':
+            catalogs = {'/users': {'users': [{'id':'old','name':'Responsable de prueba'}, {'id':'me','name':'Destino de prueba'}]},
+                '/queues': {'queues': [{'id':'other','name':'Departamento original'}, {'id':'mine','name':'Departamento destino'}]},
+                '/connections': {'connections': [{'id':'connection-1','name':'Conexión de prueba'}]}}
+            return copy.deepcopy(catalogs[path])
         self.calls.append((method,path,kwargs))
         if self.fail: raise UpstreamError(self.fail)
         t=self.rows[0]
@@ -162,7 +167,9 @@ def test_closed_unexpected_reopen_is_not_success(env):
     f=env[2];f.rows[0]['status']='closed'
     original=f.request
     def request(method,path,**kw):
-        result=original(method,path,**kw);f.rows[0]['status']='open';return result
+        result=original(method,path,**kw)
+        if method == 'POST': f.rows[0]['status']='open'
+        return result
     f.request=request
     assert take(env,find(env)).json()['result']=='partial_or_unverified'
 
@@ -181,3 +188,74 @@ def test_token_alias(monkeypatch):
     monkeypatch.setattr(httpx,'Client',Client)
     assert Whaticket().request('GET','/me')=={'ok':True}
     assert calls==['Bearer synthetic-token']
+
+def test_names_from_catalogs(env):
+    m=find(env)
+    assert m['owner_name']=='Responsable de prueba'
+    assert m['connection_name']=='Conexión de prueba'
+    assert m['queue_name']=='Departamento original'
+    assert m['destination_name']=='Destino de prueba'
+    assert m['destination_queue_name']=='Departamento destino'
+    assert not env[2].calls  # seleccionar/buscar no transfiere
+
+def test_catalog_permission_fallback(env):
+    original=env[2].request
+    def request(method,path,**kw):
+        if path=='/connections': raise UpstreamError('api_401')
+        return original(method,path,**kw)
+    env[2].request=request
+    m=find(env)
+    assert m['connection_name']=='Conexión sin nombre disponible'
+    assert m['connection_name']!=m['connection_id']
+    assert m['owner_name']=='Responsable de prueba'
+
+def test_missing_names_not_invented(env):
+    env[2].rows[0].update(userId='unknown',queueId=None,connectionExternalId=None)
+    m=find(env)
+    assert m['owner_name']=='Responsable sin nombre disponible'
+    assert m['queue_name']=='Sin departamento'
+    assert m['connection_name']=='Conexión sin nombre disponible'
+
+def test_validation_does_not_echo_secret(env):
+    invalid='credential-that-must-not-be-returned'
+    r=env[0].post('/v1/enroll',json={'display_name':'Prueba','device_secret':invalid})
+    assert r.status_code==422 and invalid not in r.text
+
+def test_snapshot_other_device_and_expired(env):
+    c,conn,f,h,i=env;m=find(env)
+    secret=secrets.token_urlsafe(32)
+    r=c.post('/v1/enroll',json={'display_name':'Segundo','device_secret':secret}).json()
+    conn.execute("UPDATE devices SET status='approved',user_id='me',role='admin' WHERE id=?",(r['request_id'],));conn.commit()
+    other={'Authorization':'Device '+secret}
+    assert c.post('/v1/chats/'+m['ticket_id']+'/take',headers=other,json={'snapshot':m['snapshot']}).status_code==409
+    conn.execute("UPDATE confirmations SET expires='2000-01-01'");conn.commit()
+    assert take(env,m).status_code==409
+    assert not f.calls
+
+def test_wrong_credential_and_queue_spoof(env):
+    c,conn,f,h,i=env
+    assert c.post('/v1/chats/search',headers={'Authorization':'Device wrong'},json={'phone':NUMBER}).status_code==401
+    assert c.post('/v1/chats/search',headers=h,json={'phone':NUMBER,'queueId':'attacker'}).status_code==422
+
+def test_retention_calendar_year_boundary(env,monkeypatch):
+    from datetime import datetime
+    class Frozen(datetime):
+        @classmethod
+        def now(cls,tz=None): return cls(2026,12,19,12,0,0,tzinfo=db.LIMA)
+    monkeypatch.setattr(db,'datetime',Frozen)
+    conn=env[1]
+    for ref,date in [('before','2025-12-19T11:59:59-05:00'),('boundary','2025-12-19T12:00:00-05:00'),('after','2025-12-19T12:00:01-05:00')]:
+        conn.execute('INSERT INTO transfer_audit VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',(ref,date,'synthetic','synthetic',NUMBER,'synthetic',None,None,None,None,None,'test'))
+    conn.commit();db.prune(conn)
+    assert {r[0] for r in conn.execute('SELECT reference FROM transfer_audit')}=={'boundary','after'}
+
+def test_csv_formula_and_no_secret(env,tmp_path,monkeypatch):
+    import sys
+    from server.cli import main
+    conn=env[1]
+    conn.execute('INSERT INTO transfer_audit VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',('synthetic',db.now(),'synthetic','=FORMULA()',NUMBER,'synthetic',None,None,None,None,None,'test'));conn.commit()
+    output=tmp_path/'export.csv'
+    monkeypatch.setattr(sys,'argv',['cli','export-audit','--output',str(output)]);main()
+    text=output.read_text(encoding='utf-8-sig')
+    assert "'=FORMULA()" in text
+    assert env[3]['Authorization'][7:] not in text

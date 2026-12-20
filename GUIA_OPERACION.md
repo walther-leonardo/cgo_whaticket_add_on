@@ -1,4 +1,4 @@
-# Guía de operación — piloto pendiente de validación real
+# Guía de operación — piloto local; Chrome y Cloudflare pendientes
 
 Repositorio local: `C:\Users\walth\Documents\PythonProjects\cgo_whaticket_add_on`.
 No instalar en equipos de operadores todavía. Servicio probado con API simulada y con un chat real propio autorizado. Interfaz Chrome y Cloudflare pendientes.
@@ -9,22 +9,22 @@ No instalar en equipos de operadores todavía. Servicio probado con API simulada
 Set-Location C:\Users\walth\Documents\PythonProjects\cgo_whaticket_add_on
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 .venv\Scripts\python.exe -m server.cli check-api
-.venv\Scripts\python.exe -m server.app
+.venv\Scripts\python.exe -m uvicorn server.app:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
 El entorno `.venv` ya fue creado en esta sesión; no es necesario recrearlo. Python usado: 3.15.2. Los comandos utilizan el ejecutable explícito y no necesitan activar el entorno. Opcional: `.venv\Scripts\Activate.ps1`.
 Configurar el token únicamente en `.env`. No pegarlo en comandos, capturas, chats ni GitHub. `check-api` consulta GET /me sin imprimir sus datos; GET /me ya fue validado con el token local, sin imprimir el secreto. Se acepta WHATICKET_TOKEN (usado aquí) o WHATICKET_API_TOKEN; esta última tiene precedencia si ambas existen. Validar permisos `tickets:view`, `tickets:viewAll`, `tickets:viewPending`, `tickets:transfer`, `tickets:acceptPending`, `users:view`, `queues:view` en Whaticket. El rol aprobado es una decisión local de Walther: revisar presencialmente el perfil real antes de aprobar admin.
 
-Puerto 8765 comprobado libre y `/health` devolvió HTTP 200. El servidor de comprobación fue detenido. Para parar un arranque manual, Ctrl+C. Ejecutar una sola instancia y un solo worker; el bloqueo de transferencias es local al proceso. Mantener la laptop despierta. No usar `--reload` durante el piloto.
+Puerto 8765 comprobado libre y `/health` devolvió HTTP 200. En el último checkpoint el servicio quedó encendido en segundo plano; no iniciar otra instancia en el mismo puerto. Consultar PROGRESO.md para los procesos observados. Para parar un arranque manual, Ctrl+C. Ejecutar una sola instancia y un solo worker; el bloqueo de transferencias es local al proceso. Mantener la laptop despierta. No usar `--reload` durante el piloto.
 
 ## Cloudflare y extensión
 
 El popup de producción apunta a `https://whaticket-addon.waltherlabs.com`. No es un sitio web ni abre Whaticket.
 En el dashboard: túnel `waltherlabs` > Routes > Add route > Published application > subdominio `whaticket-addon`, dominio `waltherlabs.com` > Service URL `http://localhost:8765` > guardar. Esto requiere intervención de Walther y el servicio corriendo en esta laptop. No modificar `cgc.waltherlabs.com` ni `demanda.waltherlabs.com`.
-Después comprobar `/health` del nuevo hostname y comprobar ambas rutas existentes. Ninguna de las tres rutas fue verificada en esta sesión; no se modificó el túnel.
+Después comprobar `/health` del nuevo hostname y comprobar ambas rutas existentes. Se observó el túnel Healthy y las dos rutas existentes en el dashboard; todavía no se verificó respuesta HTTP remota de las tres rutas. No se modificó el túnel.
 
 En Chrome de Walther: abrir manualmente `chrome://extensions`, activar modo desarrollador, Cargar descomprimida, seleccionar `extension` dentro del repositorio. Fijar desde el menú de extensiones. Para actualizar: recargar en esa misma pantalla y cerrar/abrir el popup. El flujo de Chrome todavía no fue probado.
 Para una prueba exclusiva por localhost, antes de cargar la extensión cambiar temporalmente `BASE` en popup.js a `http://127.0.0.1:8765` y el único `host_permissions` a `http://127.0.0.1:8765/*`. Revertir ambos al hostname público al terminar. No agregar permisos de pestañas ni scripts de contenido.
@@ -57,8 +57,25 @@ Mensaje a copiar: «No se pudo verificar la transferencia. Referencia: [código]
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
+node --test tests/popup.test.cjs
 ```
 
-33 pruebas pasaron; aviso de deprecación del cliente httpx de Starlette, sin fallos. CLI approve validada contra API real para instalaciones temporales de operador/admin, luego revocadas. Falta verificar interfaz Chrome, Cloudflare y transferencia real de un chat en espera; no existe ruta documentada para devolver un chat abierto a espera sin introducir otros efectos. El servicio no tiene todavía una validación completa de todos los errores de esquema upstream; revisar antes del uso por operadores.
+41 pruebas Python y 5 pruebas JavaScript pasaron; aviso de deprecación del cliente httpx de Starlette, sin fallos. CLI approve validada contra API real para instalaciones temporales de operador/admin, luego revocadas. Falta verificar interfaz Chrome, Cloudflare y transferencia real de un chat en espera; no existe ruta documentada para devolver un chat abierto a espera sin introducir otros efectos. El servicio no tiene todavía una validación completa de todos los errores de esquema upstream; revisar antes del uso por operadores.
 
 Tras revisión de Walther, para mini PC: detener servicio, respaldar SQLite y .env de forma privada, trasladar servicio/base/configuración; mantener el mismo hostname, verificar aprobación persistida o reapruebar si no se migra la base. Ajustar origen del túnel cuidadosamente y comprobar las tres rutas. Este despliegue queda fuera de esta fase.
+
+
+## Revisión manual pendiente en Chrome
+
+El control automatizado accede a Chrome, pero su política bloqueó chrome://extensions; no se intentó eludirla. Las cinco pruebas de JavaScript usan DOM, almacenamiento y red simulados en Node: no acreditan carga MV3 ni renderizado real.
+
+1. Configurar primero la ruta Cloudflare indicada y avisar al chat para verificarla junto a cgc y demanda. El popup conserva únicamente el host público; no se cambiaron sus permisos.
+2. Abrir manualmente chrome://extensions, modo desarrollador, Cargar descomprimida, seleccionar la carpeta extension de este repositorio. Si ya estaba cargada, Recargar. Fijarla desde el menú de extensiones y abrir el popup.
+3. Solicitar aprobación y comunicar privadamente el código. Walther puede aprobar por CLI, con su userId real y --role admin. No guardar identificadores privados en documentos públicos.
+4. Consultar aprobación y buscar exclusivamente el número autorizado. Comprobar responsable/departamento/destino con nombres, estados en español, seleccionar y cancelar; no pulsar Tomar chat para repetir las transferencias reales ya hechas. La toma/éxito se comprobó en pruebas reales anteriores y en JavaScript simulado; el clic de transferencia en Chrome queda sin acreditar.
+5. Buscar una entrada inválida y comprobar error en español. Revocar por CLI el dispositivo de prueba y volver a buscar: debe denegar acceso. Tras revocar, se necesita nueva alta/aprobación para usar esa instalación; no revocar la instalación definitiva por accidente.
+6. Durante estos pasos comprobar que el popup no crea pestañas. Las pestañas abiertas manualmente para configurar Chrome o Cloudflare no forman parte del flujo del popup.
+
+Nombres: /users y /queues respondieron con nombres reales; se resuelven responsable, departamento y destino. /connections devolvió 401 con el token actual. Se muestra Conexión sin nombre disponible, nunca se presenta un UUID como nombre. Para obtener nombres de conexión, revisar el permiso oficial connections:view de la credencial y volver a consultar; no es necesario para transferir.
+
+No fabricar un chat en espera mediante cambios reales: el flujo sigue cubierto con simulación por falta de restauración segura. La relectura detecta concurrencia previa; sigue existiendo una ventana entre lectura y escritura sin compare-and-swap oficial.
