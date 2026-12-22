@@ -88,3 +88,10 @@ Nueva ruta observada en dashboard: whaticket-addon.waltherlabs.com -> http://loc
 No lanzar un segundo Uvicorn si /health ya responde: WinError 10048 indica que el puerto está ocupado. Identificar primero el listener y su línea de comando. En este checkpoint el PID 23692 escucha en 8765, con padre 33328; ambos corresponden a la misma instancia lanzada del entorno del proyecto. No detener procesos por nombre python ni por PID antiguo sin volver a comprobarlos.
 
 La siguiente prueba requiere cargar/recargar manualmente extension en chrome://extensions y abrir el popup para solicitar aprobación. Comunicar solo el código de solicitud por el chat privado, nunca la credencial. No repetir las transferencias reales ya acreditadas.
+
+
+## Piloto visual realizado en el Chrome de Walther
+
+La extensión fue cargada manualmente por Walther y aprobada por CLI como admin. Se verificaron en el popup instalado: estado aprobado, entrada inválida, búsqueda del número autorizado, nombres de responsable/departamento, selección con destino admin conservando departamento y Volver sin transferir. No se abrieron nuevas pestañas. No se modificó el chat ni se repitieron transferencias.
+
+La automatización nativa pudo interactuar con el popup ya instalado; la carga/administración de la extensión siguió siendo manual. No confundir esta evidencia con la prueba simulada Node anterior. El clic de transferencia real en Chrome y la revocación visual siguen sin probar. Mantener aprobada la instalación actual; para verificar revocación usar una instalación descartable o coordinar primero su reinstalación, porque la CLI no reaprueba un dispositivo revocado.
