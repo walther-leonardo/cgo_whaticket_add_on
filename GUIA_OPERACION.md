@@ -79,3 +79,12 @@ El control automatizado accede a Chrome, pero su política bloqueó chrome://ext
 Nombres: /users y /queues respondieron con nombres reales; se resuelven responsable, departamento y destino. /connections devolvió 401 con el token actual. Se muestra Conexión sin nombre disponible, nunca se presenta un UUID como nombre. Para obtener nombres de conexión, revisar el permiso oficial connections:view de la credencial y volver a consultar; no es necesario para transferir.
 
 No fabricar un chat en espera mediante cambios reales: el flujo sigue cubierto con simulación por falta de restauración segura. La relectura detecta concurrencia previa; sigue existiendo una ventana entre lectura y escritura sin compare-and-swap oficial.
+
+
+## Comprobación después del alta de Cloudflare
+
+Nueva ruta observada en dashboard: whaticket-addon.waltherlabs.com -> http://localhost:8765. Chrome muestra /health con status ok. cgc y demanda siguen en http://localhost:8501, sin cambios de destino ni orden relativo. En la última verificación demanda respondió 502 porque el origen 8501 no escuchaba (WinError 10061); no se inició esa aplicación ni se atribuyó su indisponibilidad al add-on. Consultas urllib recibieron 403/1010 del filtro Cloudflare, mientras el navegador real sí mostró el JSON del add-on.
+
+No lanzar un segundo Uvicorn si /health ya responde: WinError 10048 indica que el puerto está ocupado. Identificar primero el listener y su línea de comando. En este checkpoint el PID 23692 escucha en 8765, con padre 33328; ambos corresponden a la misma instancia lanzada del entorno del proyecto. No detener procesos por nombre python ni por PID antiguo sin volver a comprobarlos.
+
+La siguiente prueba requiere cargar/recargar manualmente extension en chrome://extensions y abrir el popup para solicitar aprobación. Comunicar solo el código de solicitud por el chat privado, nunca la credencial. No repetir las transferencias reales ya acreditadas.
