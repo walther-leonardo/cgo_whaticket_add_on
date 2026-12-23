@@ -1,0 +1,37 @@
+En un terminal:
+------------------------------------------------------------------------------------
+
+Para administrar aprobaciones, ejecuta en la laptop del servidor:
+
+Set-Location C:\Users\walth\Documents\PythonProjects\cgo_whaticket_add_on
+
+.venv\Scripts\python.exe -m server.cli pending
+.venv\Scripts\python.exe -m server.cli devices
+
+# Solo aprobados
+.venv\Scripts\python.exe -m server.cli devices | Select-String "'status': 'approved'"
+
+------------------------------------------------------------------------------------
+
+Para consultar usuarios activos y sus departamentos, sin imprimir el token:
+
+.venv\Scripts\python.exe -c "from dotenv import load_dotenv; from server.whaticket_client import Whaticket; load_dotenv('.env'); print(*[{'user_id':u['id'],'nombre':u['name'],'activo':u['isActive'],'departamentos':u['queues']} for u in Whaticket().request('GET','/users')['users']], sep='\n')"
+
+------------------------------------------------------------------------------------
+
+Para aprobar una operadora:
+(La CLI exige usuario activo y exactamente ese único departamento. Para un admin, usa --role admin y omite --queue-id.)
+
+$solicitud = 'REEMPLAZAR_CODIGO_DEL_POPUP'
+$usuario = 'REEMPLAZAR_USER_ID_WHATICKET'
+$departamento = 'REEMPLAZAR_ID_DE_SU_UNICO_DEPARTAMENTO'
+
+.venv\Scripts\python.exe -m server.cli approve $solicitud --user-id $usuario --role operator --queue-id $departamento
+
+------------------------------------------------------------------------------------
+
+revocar:
+
+.venv\Scripts\python.exe -m server.cli revoke 'REEMPLAZAR_ID_INSTALACION_A_REVOCAR'
+
+------------------------------------------------------------------------------------
