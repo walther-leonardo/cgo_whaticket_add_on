@@ -35,3 +35,33 @@ revocar:
 .venv\Scripts\python.exe -m server.cli revoke 'REEMPLAZAR_ID_INSTALACION_A_REVOCAR'
 
 ------------------------------------------------------------------------------------
+
+Encender y apagar el servicio
+Para comprobar si está encendido, abre PowerShell y ejecuta
+
+Invoke-RestMethod http://127.0.0.1:8765/health
+
+Si muestra status: ok, ya está funcionando. Si no responde, arráncalo así:
+
+Set-Location C:\Users\walth\Documents\PythonProjects\cgo_whaticket_add_on
+.venv\Scripts\python.exe -m uvicorn server.app:app --host 127.0.0.1 --port 8765 --no-access-log
+
+Deja esa ventana de PowerShell abierta. 
+Para apagarlo, vuelve a esa ventana y pulsa Ctrl+C. Si cierras la laptop o el servicio, la extensión dejará de funcionar aunque Cloudflare siga configurado.
+
+------------------------------------------------------------------------------------
+
+Ver el registro de transferencias:
+
+Set-Location C:\Users\walth\Documents\PythonProjects\cgo_whaticket_add_on
+.venv\Scripts\python.exe -m server.cli export-audit --output auditoria.csv
+
+Se creará auditoria.csv en esa carpeta. Puedes abrirlo con Excel. Para ver las últimas 20 filas directamente en PowerShell:
+
+Import-Csv .\auditoria.csv | Select-Object -Last 20 | Format-Table created, phone, old_owner, target_owner, result -AutoSize
+
+------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------
